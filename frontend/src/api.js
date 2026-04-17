@@ -46,6 +46,9 @@ export const sendMessage      = (clientId, text) =>
 
 // Bot
 export const toggleBot = (clientId) => api.post(`/clients/${clientId}/toggle-bot/`)
+export const getBotTestHistory = () => api.get('/bot-test/')
+export const testBotMessage = (text) => api.post('/bot-test/', { message: text })
+export const clearBotTestHistory = () => api.post('/bot-test/clear/')
 
 // Invoices
 export const getInvoices    = ()       => api.get('/invoices/')

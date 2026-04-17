@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Clients from './pages/Clients';
 import ClientDetail from './pages/ClientDetail';
 import Invoices from './pages/Invoices';
+import BotTester from './pages/BotTester';
 
 // Simple Auth Guard
 const ProtectedRoute = ({ children }) => {
@@ -21,6 +22,7 @@ function App() {
         <Route path="/clients" element={<ProtectedRoute><Clients /></ProtectedRoute>} />
         <Route path="/clients/:id" element={<ProtectedRoute><ClientDetail /></ProtectedRoute>} />
         <Route path="/invoices" element={<ProtectedRoute><Invoices /></ProtectedRoute>} />
+        <Route path="/bot-tester" element={<ProtectedRoute><BotTester /></ProtectedRoute>} />
         {/* Fallback */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

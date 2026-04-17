@@ -8,6 +8,7 @@ const Sidebar = () => {
         <a href="/" className="block text-slate-300 hover:text-white transition-colors">Dashboard</a>
         <a href="/clients" className="block text-slate-300 hover:text-white transition-colors">Clients</a>
         <a href="/invoices" className="block text-slate-300 hover:text-white transition-colors">Invoices</a>
+        <a href="/bot-tester" className="block text-blue-400 hover:text-blue-300 font-medium transition-colors mt-8">⚗️ Bot Sandbox</a>
       </nav>
       <div className="pt-6 border-t border-slate-700">
         <button className="text-slate-400 hover:text-white text-sm" onClick={() => {

@@ -1,10 +1,9 @@
 """
 GrownK AI Chatbot Engine
-Uses Google Gemini (google-genai SDK) to generate intelligent replies based on
+Uses Hugging Face Serverless Inference API to generate intelligent replies based on
 GrownK's full service catalogue and brand identity.
 """
-from google import genai
-from google.genai import types
+from huggingface_hub import InferenceClient
 from django.conf import settings
 from ..models import Conversation
 import logging
@@ -89,20 +88,21 @@ SYSTEM_PROMPT = """You are GrownK's AI assistant on WhatsApp. You represent Grow
 
 
 def _get_client():
-    """Initialize and return the Gemini client."""
-    return genai.Client(api_key=settings.GEMINI_API_KEY)
+    """Initialize and return the Hugging Face InferenceClient."""
+    # We use Zephyr 7B Beta, a great and free model for chat on HF
+    return InferenceClient("HuggingFaceH4/zephyr-7b-beta", token=settings.HUGGINGFACE_API_KEY)
 
 
-def get_conversation_history(client, limit=20):
+def get_conversation_history(client, limit=10):
     """
     Fetch the last N messages for this client from the database.
-    Returns them formatted as Gemini chat history.
+    Returns them formatted as Hugging Face chat history (list of dicts).
     """
     recent = Conversation.objects.filter(client=client).order_by('-timestamp')[:limit]
-    messages = []
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
     for msg in reversed(list(recent)):  # oldest first
-        role = 'user' if msg.direction == 'inbound' else 'model'
-        messages.append(types.Content(role=role, parts=[types.Part.from_text(text=msg.message_text)]))
+        role = 'user' if msg.direction == 'inbound' else 'assistant'
+        messages.append({"role": role, "content": msg.message_text})
     return messages
 
 
@@ -113,24 +113,20 @@ def generate_reply(client, user_message: str) -> str:
     Falls back to a polite message if the API fails.
     """
     try:
-        gemini = _get_client()
-        history = get_conversation_history(client)
+        hf_client = _get_client()
+        messages = get_conversation_history(client)
+        messages.append({"role": "user", "content": user_message})
 
-        response = gemini.models.generate_content(
-            model='gemini-2.0-flash',
-            contents=history + [
-                types.Content(role='user', parts=[types.Part.from_text(text=user_message)])
-            ],
-            config=types.GenerateContentConfig(
-                system_instruction=SYSTEM_PROMPT,
-                temperature=0.7,
-                max_output_tokens=500,
-            ),
+        # Generate response using chat completion API
+        response = hf_client.chat_completion(
+            messages=messages,
+            max_tokens=500,
+            temperature=0.7
         )
-        return response.text.strip()
+        return response.choices[0].message.content.strip()
 
     except Exception as e:
-        logger.error(f"Gemini API error for client {client.phone}: {e}")
+        logger.error(f"Hugging Face API error for client {client.phone}: {e}")
         return (
             "Thanks for your message! 😊\n\n"
             "Our team will get back to you shortly. "

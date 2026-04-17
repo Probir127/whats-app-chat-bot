@@ -1,6 +1,6 @@
 from django.urls import path
 from .views import auth_views, client_views, conversation_views
-from .views import invoice_views, dashboard_views, whatsapp_views, service_views
+from .views import invoice_views, dashboard_views, whatsapp_views, service_views, bot_test_views
 
 urlpatterns = [
     # Auth
@@ -32,4 +32,8 @@ urlpatterns = [
 
     # Bot toggle
     path('clients/<uuid:client_id>/toggle-bot/', conversation_views.ToggleBotView.as_view()),
+    
+    # Bot UI Sandbox
+    path('bot-test/', bot_test_views.BotTestView.as_view()),
+    path('bot-test/clear/', bot_test_views.BotTestClearView.as_view()),
 ]
