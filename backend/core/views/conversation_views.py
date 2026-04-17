@@ -28,5 +28,23 @@ class SendMessageView(APIView):
             message_text=message_text,
             wa_message_id=result.get('messages', [{}])[0].get('id', '')
         )
+
+        # Auto-disable bot when team member sends a manual message
+        if client.bot_enabled:
+            client.bot_enabled = False
+            client.save(update_fields=['bot_enabled'])
         
-        return Response({'status': 'sent', 'whatsapp_response': result})
+        return Response({'status': 'sent', 'bot_enabled': client.bot_enabled, 'whatsapp_response': result})
+
+
+class ToggleBotView(APIView):
+    """Toggle the AI chatbot on/off for a specific client."""
+    def post(self, request, client_id):
+        client = get_object_or_404(Client, id=client_id)
+        client.bot_enabled = not client.bot_enabled
+        client.save(update_fields=['bot_enabled'])
+        return Response({
+            'status': 'ok',
+            'bot_enabled': client.bot_enabled,
+            'message': f"Bot {'enabled' if client.bot_enabled else 'disabled'} for {client.phone}"
+        })

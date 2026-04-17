@@ -29,4 +29,7 @@ urlpatterns = [
 
     # WhatsApp webhook (no auth required — Meta calls this)
     path('whatsapp/', whatsapp_views.WebhookView.as_view()),
+
+    # Bot toggle
+    path('clients/<uuid:client_id>/toggle-bot/', conversation_views.ToggleBotView.as_view()),
 ]

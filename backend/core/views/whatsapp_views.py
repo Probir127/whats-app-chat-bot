@@ -5,7 +5,11 @@ from django.utils.decorators import method_decorator
 from django.conf import settings
 from ..models import Client, Conversation
 from ..utils.whatsapp import send_text_message
+from ..utils.ai_bot import generate_reply
 import json
+import logging
+
+logger = logging.getLogger(__name__)
 
 @method_decorator(csrf_exempt, name='dispatch')
 class WebhookView(View):
@@ -38,20 +42,32 @@ class WebhookView(View):
         msg_type  = message.get('type', '')
         msg_id    = message.get('id', '')
 
-        # Only handle text messages for now
+        # ── Auto-create client if first time messaging ────
+        client, created = Client.objects.get_or_create(
+            phone=phone,
+            defaults={'service_selected': ''}
+        )
+
+        # ── Handle non-text messages ──────────────────────
         if msg_type != 'text':
+            if client.bot_enabled:
+                reply = "Thanks for your message! 😊 We can currently process text messages only. Please type your query and we'll be happy to help!"
+                send_text_message(phone, reply)
+                Conversation.objects.create(
+                    client=client,
+                    direction='outbound',
+                    message_text=reply,
+                )
             return JsonResponse({'status': 'ok'})
 
         text = message['text']['body']
 
-        # ── Auto-create client if first time messaging ────
-        client, created = Client.objects.get_or_create(
-            phone=phone,
-            defaults={'service_selected': text}
-        )
+        # ── Save first message as service_selected ────────
+        if created:
+            client.service_selected = text
+            client.save(update_fields=['service_selected'])
 
-        # ── Auto-save message to conversation log ─────────
-        # Deduplicate using WhatsApp message ID
+        # ── Deduplicate & save inbound message ────────────
         if not Conversation.objects.filter(wa_message_id=msg_id).exists():
             Conversation.objects.create(
                 client=client,
@@ -60,13 +76,18 @@ class WebhookView(View):
                 wa_message_id=msg_id,
             )
 
-        # ── Auto-reply only on first message ──────────────
-        if created:
-            reply = (
-                f'Hi! Thanks for reaching out to GrownK. ✅\n\n'
-                f'We received your interest in: *{text}*\n\n'
-                f'Our team will get back to you shortly!'
+        # ── AI Auto-reply (if bot is enabled) ─────────────
+        if client.bot_enabled:
+            reply = generate_reply(client, text)
+            result = send_text_message(phone, reply)
+
+            # Save the bot's outbound reply to conversation log
+            Conversation.objects.create(
+                client=client,
+                direction='outbound',
+                message_text=reply,
+                wa_message_id=result.get('messages', [{}])[0].get('id', ''),
             )
-            send_text_message(phone, reply)
+            logger.info(f"Bot replied to {phone}: {reply[:80]}...")
 
         return JsonResponse({'status': 'ok'})

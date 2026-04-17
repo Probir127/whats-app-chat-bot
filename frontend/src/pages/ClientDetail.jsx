@@ -1,14 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { getClient, getConversations, sendMessage, updateClient } from '../api';
+import { getClient, getConversations, sendMessage, updateClient, toggleBot } from '../api';
 import Sidebar from '../components/Sidebar';
-import { Send, Phone, User, MessageSquare, Download } from 'lucide-react';
+import { Send, Phone, User, MessageSquare, Download, Bot, UserRound } from 'lucide-react';
 
 const ClientDetail = () => {
   const { id } = useParams();
   const [client, setClient] = useState(null);
   const [messages, setMessages] = useState([]);
   const [newMessage, setNewMessage] = useState('');
+  const [toggling, setToggling] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -35,10 +36,23 @@ const ClientDetail = () => {
     e.preventDefault();
     if (!newMessage.trim()) return;
     try {
-      await sendMessage(id, newMessage);
+      const res = await sendMessage(id, newMessage);
       setNewMessage('');
+      // Update bot_enabled state from response (auto-disabled on manual send)
+      if (res.data.bot_enabled !== undefined) {
+        setClient(prev => ({ ...prev, bot_enabled: res.data.bot_enabled }));
+      }
       fetchMessages();
     } catch (err) { console.error(err); }
+  };
+
+  const handleToggleBot = async () => {
+    setToggling(true);
+    try {
+      const res = await toggleBot(id);
+      setClient(prev => ({ ...prev, bot_enabled: res.data.bot_enabled }));
+    } catch (err) { console.error(err); }
+    setToggling(false);
   };
 
   const handleStatusChange = async (newStatus) => {
@@ -57,6 +71,7 @@ const ClientDetail = () => {
     dataString += `Current Status:   ${client.status.toUpperCase()}\n`;
     dataString += `Service Selected: ${client.service_selected}\n`;
     dataString += `Internal Notes:   ${client.notes || 'None'}\n`;
+    dataString += `AI Bot:           ${client.bot_enabled ? 'ENABLED' : 'DISABLED'}\n`;
     dataString += `Created At:       ${new Date(client.created_at).toLocaleString()}\n\n`;
     dataString += `=======================================\n`;
     dataString += `   WhatsApp Conversation History\n`;
@@ -101,6 +116,40 @@ const ClientDetail = () => {
               </button>
             </div>
             
+            {/* ── AI Bot Toggle ──────────────────────── */}
+            <div className="mb-5 p-4 rounded-xl border border-slate-700/50" 
+                 style={{ background: client.bot_enabled ? 'rgba(34, 197, 94, 0.08)' : 'rgba(239, 68, 68, 0.08)' }}>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  {client.bot_enabled 
+                    ? <Bot size={20} className="text-green-400" /> 
+                    : <UserRound size={20} className="text-orange-400" />
+                  }
+                  <div>
+                    <p className="font-semibold text-sm">
+                      {client.bot_enabled ? 'AI Bot Active' : 'Manual Mode'}
+                    </p>
+                    <p className="text-xs text-slate-400">
+                      {client.bot_enabled 
+                        ? 'Bot is auto-replying to messages' 
+                        : 'Bot paused — team is handling'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={handleToggleBot}
+                  disabled={toggling}
+                  className={`relative w-12 h-6 rounded-full transition-colors duration-300 ${
+                    client.bot_enabled ? 'bg-green-500' : 'bg-slate-600'
+                  }`}
+                >
+                  <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-300 ${
+                    client.bot_enabled ? 'translate-x-6' : 'translate-x-0'
+                  }`} />
+                </button>
+              </div>
+            </div>
+
             <div className="space-y-4">
               <div>
                 <label className="text-xs text-slate-500 font-bold uppercase tracking-wider">Status</label>
@@ -141,7 +190,15 @@ const ClientDetail = () => {
               <MessageSquare size={20} className="text-blue-400" />
               <span className="font-bold">WhatsApp Chat History</span>
             </div>
-            <div className="text-xs text-slate-500">Live Updates Enabled</div>
+            <div className="flex items-center gap-3">
+              {client.bot_enabled && (
+                <span className="flex items-center gap-1.5 text-xs text-green-400 bg-green-400/10 px-2.5 py-1 rounded-full">
+                  <Bot size={12} />
+                  AI Active
+                </span>
+              )}
+              <div className="text-xs text-slate-500">Live Updates Enabled</div>
+            </div>
           </div>
           
           <div className="flex-1 overflow-y-auto p-6 flex flex-col gap-4 scrollbar-hide">

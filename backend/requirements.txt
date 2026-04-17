@@ -7,3 +7,4 @@ requests
 weasyprint
 djangorestframework-simplejwt
 Pillow
+google-genai

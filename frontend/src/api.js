@@ -44,6 +44,9 @@ export const getConversations = (clientId) => api.get(`/conversations/${clientId
 export const sendMessage      = (clientId, text) =>
     api.post('/conversations/send/', { client_id: clientId, message: text })
 
+// Bot
+export const toggleBot = (clientId) => api.post(`/clients/${clientId}/toggle-bot/`)
+
 // Invoices
 export const getInvoices    = ()       => api.get('/invoices/')
 export const createInvoice  = (data)   => api.post('/invoices/', data)

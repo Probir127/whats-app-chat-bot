@@ -15,6 +15,7 @@ class Client(models.Model):
     phone            = models.CharField(max_length=30, unique=True)  # WhatsApp number e.g. 8801712345678
     service_selected = models.CharField(max_length=255, blank=True)  # parsed from first message
     status           = models.CharField(max_length=20, choices=STATUS_CHOICES, default='lead')
+    bot_enabled      = models.BooleanField(default=True)  # AI chatbot auto-reply toggle
     notes            = models.TextField(blank=True)  # internal team notes
     created_at       = models.DateTimeField(auto_now_add=True)
     updated_at       = models.DateTimeField(auto_now=True)
