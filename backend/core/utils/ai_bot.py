@@ -89,8 +89,8 @@ SYSTEM_PROMPT = """You are GrownK's AI assistant on WhatsApp. You represent Grow
 
 def _get_client():
     """Initialize and return the Hugging Face InferenceClient."""
-    # We use Zephyr 7B Beta, a great and free model for chat on HF
-    return InferenceClient("HuggingFaceH4/zephyr-7b-beta", token=settings.HUGGINGFACE_API_KEY)
+    # We use microsoft/Phi-3-mini-4k-instruct or mistralai/Mistral-7B-Instruct-v0.3
+    return InferenceClient("microsoft/Phi-3-mini-4k-instruct", token=settings.HUGGINGFACE_API_KEY)
 
 
 def get_conversation_history(client, limit=10):
